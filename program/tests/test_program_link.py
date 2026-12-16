@@ -17,6 +17,7 @@ from program.services import (
     programs_filter,
 )
 from program.test_helpers import create_test_program_link
+from program.uba import add_program_member
 from program.tests.helpers import (
     PRODUCT_INSTALLED,
     SOCIAL_PROTECTION_INSTALLED,
@@ -268,7 +269,7 @@ class ProductUuidCastTest(TestCase):
         self.assertIn('"ProdUUID")::uuid', sql)
 
     def test_programs_filter(self):
-        self.program_a.user.add(self.user.i_user)
+        add_program_member(self.program_a, self.user)
         create_test_program_link(self.program_a, self.product, self.user)
         create_test_program_link(self.program_b, self.other_product, self.user)
         model = type(self.product)
@@ -410,13 +411,26 @@ class MutationSignalTest(TestCase):
         self.assertEqual(signals.on_mutation_validate(None, **self._kwargs(data)), [])
 
     def test_async_path_links_on_commit_once(self):
-        # The Celery worker sends before_mutating but never after_mutating.
+        # Older cores: the Celery worker sends before_mutating but never
+        # after_mutating. Since openimis-be-core_py#524 it sends both, like the
+        # synchronous path: either way the link is written once.
         data = {"uuid": str(self.product.uuid), "mutation_extensions": {"program_id": self.program_a.pk}}
         kwargs = self._kwargs(data)
         with self.captureOnCommitCallbacks(execute=True) as callbacks:
             signals.on_mutation_before(None, **kwargs)
         self.assertEqual(len(callbacks), 1)
         # A synchronous mutation sends both: the second call is a no-op.
+        signals.on_mutation_after(None, error_messages=None, **kwargs)
+        self.assertEqual(ProgramLink.objects.count(), 1)
+
+    def test_after_mutating_in_another_process_does_not_duplicate_the_link(self):
+        # The in-process guard (_applied) is lost between processes; set_programs
+        # itself keeps the call idempotent.
+        data = {"uuid": str(self.product.uuid), "mutation_extensions": {"program_id": self.program_a.pk}}
+        kwargs = self._kwargs(data)
+        with self.captureOnCommitCallbacks(execute=True):
+            signals.on_mutation_before(None, **kwargs)
+        signals._applied.clear()
         signals.on_mutation_after(None, error_messages=None, **kwargs)
         self.assertEqual(ProgramLink.objects.count(), 1)
 

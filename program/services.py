@@ -99,23 +99,23 @@ def elements_of(program, model, user, at=None):
 
 
 def user_programs(user, at=None):
-    """The valid programs ``user`` belongs to (``Program.user``)."""
-    user = getattr(user, "_u", user)
-    interactive_user = getattr(user, "i_user", None)
-    if interactive_user is None:
-        from core.models import InteractiveUser
+    """
+    The valid programs ``user`` belongs to: those they hold a valid ``PROGRAM``
+    UserBusinessAccess link on (see ``program.uba``). ``Program.user`` is only read
+    when the installed core has no UBA table; it is deprecated.
+    """
+    from program.uba import member_programs_q
 
-        if isinstance(user, InteractiveUser):
-            interactive_user = user
-    if interactive_user is None:
+    if user is None or getattr(user, "is_anonymous", False):
         return Program.objects.none()
-    return valid_programs(at).filter(user=interactive_user)
+    return valid_programs(at).filter(member_programs_q(user, at))
 
 
 def programs_filter(queryset, user, at=None):
     """
     Narrow ``queryset`` (of a registered element model) to the elements
-    linked to one of the programs ``user`` belongs to.
+    linked to one of the programs ``user`` belongs to (``user_programs``: their
+    ``PROGRAM`` UserBusinessAccess links).
 
     This only narrows: it does not apply the element model's row security,
     which the caller applies as usual (``Model.get_queryset``).

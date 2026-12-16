@@ -1,5 +1,11 @@
 # openIMIS Backend productpackage reference module
 
+## Program membership
+
+The programs a user belongs to are core UserBusinessAccess links of type
+`PROGRAM` (`Program.user` is deprecated). See the "Program membership of users
+(UBA)" section of [docs/program-link.md](docs/program-link.md).
+
 ## Program links
 
 Domain elements (products, benefit plans...) attach to a program through one

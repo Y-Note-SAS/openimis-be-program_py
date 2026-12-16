@@ -37,6 +37,9 @@ class Program(models.Model):
         blank=True,
         null=True
     )
+    # Deprecated: program membership is a core UserBusinessAccess row of link type
+    # PROGRAM (program.uba). Read only when the installed core has no UBA table;
+    # `manage.py program_users_to_uba` copies these rows into UBA.
     user = models.ManyToManyField(InteractiveUser)
 
     """ Class Meta :

@@ -67,8 +67,43 @@ own models from its `AppConfig.ready()`.
   `program`, filtered by the element model's own
   `get_queryset(queryset, user)`.
 - `programs_filter(queryset, user)`: keeps the elements linked to one of the
-  programs the user belongs to (`Program.user`).
+  programs the user belongs to (`user_programs(user)`, see below).
 - `end_links_of(model, element_uuid)`: ends the links of an element.
+
+## Program membership of users (UBA)
+
+Which programs a user belongs to is a core **UserBusinessAccess** (UBA) link:
+a valid row with `link_type = "PROGRAM"`, `content_type` = `program.Program`
+and `object_id` = the program's `idProgram`. `program.uba` reads and writes it:
+
+- `user_programs(user)` / `programs_filter` keep the programs the user holds an
+  active `PROGRAM` link on, inside its validity window;
+- with core's UBA link-type registry (`core.uba_link_types`,
+  openimis/openimis-be-core_py#525), `PROGRAM` is registered on
+  `program.program` at startup. That gives the model validation, the django
+  admin picker, the `ubaLinkTypes` / `userBusinessAccess` GraphQL queries, and
+  the UBA bag of rights: a right a role carries with `RoleRight.uba = True` is
+  granted on a member program through
+  `user.has_perms(rights, access_requirements=["program.program", program_id, "PROGRAM"])`;
+- with a core that has the UBA table but no registry (core `develop` before
+  #525), the rows are read with a plain `link_type == "PROGRAM"` query;
+- `add_program_member(program, user)` creates the link (idempotent).
+
+Links are written by an administrator, for now through the django admin or
+`add_program_member`; core has no generic UBA mutation yet.
+
+**`Program.user` is deprecated.** It is read only when the installed core has
+no UBA table at all. Existing memberships are copied into UBA with:
+
+```
+python manage.py program_users_to_uba --dry-run   # report
+python manage.py program_users_to_uba             # copy (idempotent)
+```
+
+The command leaves `Program.user` as it is. openimis/openimis-be-core_py#413
+(`mngoe:feature-35455`) writes programs onto the user directly; the `PROGRAM`
+link type is the alternative proposed here, with no dedicated user field or
+table.
 
 ## Linking from the domain forms
 

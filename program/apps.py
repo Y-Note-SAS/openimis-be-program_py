@@ -66,3 +66,9 @@ class ProgramConfig(AppConfig):
             from program.registry import register_default_linkables
 
             register_default_linkables()
+
+        # Program membership is a core UserBusinessAccess link of type PROGRAM;
+        # registered when core has the link-type registry (program.uba).
+        from program.uba import register_program_link_type
+
+        register_program_link_type()
