@@ -101,3 +101,86 @@ class DeleteProgramMutation(OpenIMISMutation):
                     'detail': str(exc)
                 }
             ]
+
+
+# --- program links -----------------------------------------------------------
+class CreateProgramLinkInputType(OpenIMISMutation.Input):
+    program_id = graphene.Int(required=True)
+    content_type = graphene.String(
+        required=True,
+        description="The element model: 'app_label.model', a model name, or a content type id",
+    )
+    object_id = graphene.UUID(required=True, description="The element UUID")
+    date_valid_from = graphene.Date(required=False)
+    date_valid_to = graphene.Date(required=False)
+
+
+class UpdateProgramLinkInputType(OpenIMISMutation.Input):
+    id = graphene.UUID(required=True)
+    date_valid_from = graphene.Date(required=False)
+    date_valid_to = graphene.Date(required=False)
+
+
+def _link_mutation_data(data):
+    data.pop("client_mutation_id", None)
+    data.pop("client_mutation_label", None)
+    return data
+
+
+def _service_errors(result):
+    if result.get("success"):
+        return None
+    return [{"message": result.get("message"), "detail": result.get("detail")}]
+
+
+class CreateProgramLinkMutation(OpenIMISMutation):
+    """Attach a domain element (product, benefit plan...) to a program."""
+    _mutation_module = "program"
+    _mutation_class = "CreateProgramLinkMutation"
+
+    class Input(CreateProgramLinkInputType):
+        pass
+
+    @classmethod
+    def async_mutate(cls, user, **data):
+        from program.services import ProgramLinkService
+
+        return _service_errors(ProgramLinkService(user).create(_link_mutation_data(data)))
+
+
+class UpdateProgramLinkMutation(OpenIMISMutation):
+    """Change the validity dates of a program link (e.g. end it)."""
+    _mutation_module = "program"
+    _mutation_class = "UpdateProgramLinkMutation"
+
+    class Input(UpdateProgramLinkInputType):
+        pass
+
+    @classmethod
+    def async_mutate(cls, user, **data):
+        from program.services import ProgramLinkService
+
+        return _service_errors(ProgramLinkService(user).update(_link_mutation_data(data)))
+
+
+class DeleteProgramLinkMutation(OpenIMISMutation):
+    """Delete program links."""
+    _mutation_module = "program"
+    _mutation_class = "DeleteProgramLinkMutation"
+
+    class Input(OpenIMISMutation.Input):
+        ids = graphene.List(graphene.UUID, required=True)
+
+    @classmethod
+    def async_mutate(cls, user, **data):
+        from program.services import ProgramLinkService
+
+        service = ProgramLinkService(user)
+        errors = []
+        for link_id in data.get("ids") or []:
+            result_errors = _service_errors(service.delete({"id": link_id}))
+            if result_errors:
+                errors.append({"title": str(link_id), "list": result_errors})
+        if len(errors) == 1:
+            errors = errors[0]["list"]
+        return errors or None

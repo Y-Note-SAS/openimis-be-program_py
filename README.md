@@ -1,4 +1,24 @@
 # openIMIS Backend productpackage reference module
+
+## Program membership
+
+The programs a user belongs to are core UserBusinessAccess links of type
+`PROGRAM` (`Program.user` is deprecated). See the "Program membership of users
+(UBA)" section of [docs/program-link.md](docs/program-link.md).
+
+## Program links
+
+Domain elements (products, benefit plans...) attach to a program through one
+generic table, `tblProgramLink`, keyed by content type and element UUID. See
+[docs/program-link.md](docs/program-link.md) for the registry, the services,
+the form integration through core's mutation signals, row security and the
+GraphQL API.
+
+Tests run from the openIMIS assembly (`openIMIS/`):
+
+```bash
+python manage.py test --keepdb program
+```
 This repository holds the files of the openIMIS Backend Cheque Santé reference module. 
 
 It is dedicated to be deployed as a module of [openimis-be_py](https://github.com/openimis/openimis-be_py). 

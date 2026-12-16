@@ -9,7 +9,7 @@ os.chdir(os.path.normpath(os.path.join(os.path.abspath(__file__), os.pardir)))
 
 setup(
     name='openimis_be_program',
-    version='0.1.0',
+    version='0.3.0',
     packages=find_packages(),
     include_package_data=True,
     license='GNU AGPL v3',
